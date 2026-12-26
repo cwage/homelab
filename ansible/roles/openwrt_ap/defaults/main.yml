@@ -1,0 +1,30 @@
+---
+# System identity
+openwrt_ap_hostname: "{{ inventory_hostname }}"
+# Matches time.timeZone in modules/base.nix. OpenWrt wants both the zone name
+# and its POSIX TZ string.
+openwrt_ap_zonename: America/Chicago
+openwrt_ap_timezone: CST6CDT,M3.2.0,M11.1.0
+
+# SSH. The key file list becomes the whole of /etc/dropbear/authorized_keys, so
+# it must include the Ansible deploy key.
+openwrt_ap_authorized_key_files: []
+openwrt_ap_ssh_password_auth: false
+
+# Wi-Fi settings shared by every radio
+openwrt_ap_country: US
+openwrt_ap_encryption: psk2
+openwrt_ap_network: lan
+
+# One entry per radio:
+#   radio:   uci wifi-device section name
+#   iface:   uci wifi-iface section name
+#   band:    2g or 5g; also selects ssid_<band>/passphrase_<band> overrides
+#   channel: channel number, as a string
+#   htmode:  channel width/mode, e.g. HE20 or HE80
+openwrt_ap_radios: []
+
+# Set by the playbook from OpenBao (kv/infra/wifi). Required fields: ssid,
+# passphrase. Optional per-band overrides: ssid_2g, ssid_5g, passphrase_2g,
+# passphrase_5g.
+openwrt_ap_wifi_secret: {}

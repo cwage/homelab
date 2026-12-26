@@ -120,6 +120,8 @@ make ansible-check            # fresh collection install + compatibility/playboo
 make ansible-ping             # test connectivity to all hosts
 make ansible-firewall         # apply firewall config (pf, DHCP, Unbound, WireGuard)
 make ansible-firewall-check   # dry-run firewall
+make ansible-wap              # apply OpenWrt access point config (Wi-Fi, SSH keys, dumb AP settings)
+make ansible-wap-check        # dry-run access point config
 make ansible-proxmox          # configure Proxmox host (users, NFS mounts)
 make ansible-felix            # configure Linode VPS
 make ansible-felix-check      # dry-run VPS config
@@ -206,6 +208,7 @@ make install-precommit-hook  # install trufflehog pre-commit hook
 | [docs/tls-certificates.md](docs/tls-certificates.md) | Wildcard cert lifecycle: Let's Encrypt → OpenBao → Traefik/Proxmox |
 | [docs/adding-vm.md](docs/adding-vm.md) | Step-by-step guide to adding a new VM |
 | [docs/dns.md](docs/dns.md) | DNS setup: internal (NSD + Unbound) and external (Cloudflare) |
+| [docs/wap.md](docs/wap.md) | Wireless access point: OpenWrt management, bootstrap, recovery |
 | [docs/openbao.md](docs/openbao.md) | OpenBao operations: deploy, unseal, certs, backups |
 | [docs/openbao-secrets.md](docs/openbao-secrets.md) | KV secrets structure, policies, token management |
 | [docs/gpu-passthrough.md](docs/gpu-passthrough.md) | GPU passthrough setup on Proxmox |
