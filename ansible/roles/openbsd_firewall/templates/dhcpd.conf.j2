@@ -83,9 +83,7 @@ host shield {                                       # Nvidia Shield TV (living r
   fixed-address 10.10.15.22;
 }
 
-# Temporary: pinned to the pool address it currently holds so it stops
-# drifting while it is busy. Move to 10.10.15.23 (infra range) once idle.
 host cwastro {                                      # Raspberry Pi
   hardware ethernet dc:a6:32:df:09:87;
-  fixed-address 10.10.15.230;
+  fixed-address 10.10.15.23;
 }
