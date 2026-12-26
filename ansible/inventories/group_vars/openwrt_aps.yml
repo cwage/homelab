@@ -1,0 +1,27 @@
+---
+# OpenWrt access points (GL.iNet GL-MT6000 "Flint 2"). See docs/wap.md.
+
+# OpenWrt has no deploy user; dropbear serves root only.
+ansible_user: root
+
+# The complete /etc/dropbear/authorized_keys. The deploy key must stay in this
+# list or Ansible locks itself out.
+openwrt_ap_authorized_key_files:
+  - "{{ inventory_dir }}/../keys/deploy.pub"
+  - "{{ inventory_dir }}/keys/cwage-portaplotz.pub"
+  - "{{ inventory_dir }}/keys/cwage-portaptty.pub"
+  - "{{ inventory_dir }}/keys/cwage-thinkpad.pub"
+
+# Section names are the ones a fresh OpenWrt 25.12 install creates on the
+# GL-MT6000. Channels are the install defaults; neither needs a DFS wait.
+openwrt_ap_radios:
+  - radio: radio0
+    iface: default_radio0
+    band: 2g
+    channel: "1"
+    htmode: HE20
+  - radio: radio1
+    iface: default_radio1
+    band: 5g
+    channel: "36"
+    htmode: HE80

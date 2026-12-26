@@ -1,0 +1,33 @@
+---
+# Requires the community.openwrt.init role to have run earlier in the play: it
+# sets the connection options for Python-less targets and registers the
+# "Reload wifi" and "Restart network" handlers used below.
+
+- name: Validate role inputs
+  ansible.builtin.assert:
+    that:
+      - openwrt_ap_authorized_key_files | length > 0
+      - openwrt_ap_radios | length > 0
+      - openwrt_ap_wifi_secret.ssid is defined
+      - openwrt_ap_wifi_secret.passphrase is defined
+    fail_msg: >-
+      openwrt_ap needs at least one authorized key file, at least one radio, and
+      a Wi-Fi secret with ssid and passphrase fields (kv/infra/wifi).
+    quiet: true
+  tags: ['always']
+
+- name: Import SSH access tasks
+  ansible.builtin.import_tasks: ssh.yml
+  tags: ['ssh', 'wap']
+
+- name: Import system identity tasks
+  ansible.builtin.import_tasks: system.yml
+  tags: ['system', 'wap']
+
+- name: Import dumb access point tasks
+  ansible.builtin.import_tasks: dumb_ap.yml
+  tags: ['dumb_ap', 'wap']
+
+- name: Import wireless tasks
+  ansible.builtin.import_tasks: wireless.yml
+  tags: ['wireless', 'wap']

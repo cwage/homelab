@@ -1,16 +1,16 @@
 ---
 - name: Connectivity check (Python hosts)
-  hosts: all:!openbsd_firewalls
+  hosts: all:!openbsd_firewalls:!openwrt_aps
   gather_facts: false
   become: false
   tasks:
     - name: Ping host
       ansible.builtin.ping:
 
-# Python is deliberately not installed on the firewall (hardening),
-# so the standard ping module won't work
-- name: Connectivity check (OpenBSD)
-  hosts: openbsd_firewalls
+# Python is deliberately not installed on the firewall (hardening) and does
+# not exist on OpenWrt, so the standard ping module won't work on either
+- name: Connectivity check (hosts without Python)
+  hosts: openbsd_firewalls:openwrt_aps
   gather_facts: false
   become: false
   tasks:

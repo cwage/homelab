@@ -26,6 +26,8 @@ Two separate key directories:
 make ping                     # test connectivity
 make firewall                 # configure fw1 (pf, DHCP, Unbound, WireGuard)
 make firewall-check           # dry-run firewall
+make wap                      # configure the OpenWrt access point
+make wap-check                # dry-run access point
 make containers               # configure containers host (Docker, GPU, certs, stacks)
 make proxmox                  # configure pve1 (users, NFS mounts)
 make felix                    # configure VPS
@@ -97,6 +99,7 @@ Hosts and groups defined in `inventories/hosts.yml`. Group variables in `invento
 |-------|-------|----------|
 | `proxmox` | pve1 | `playbooks/proxmox.yml` |
 | `openbsd_firewalls` | fw1 | `playbooks/firewall.yml` |
+| `openwrt_aps` | wap | `playbooks/wap.yml` |
 | `linode_vps` | felix | `playbooks/vps.yml` |
 | `gaming_servers` | gaming1 | `playbooks/gaming.yml` |
 
@@ -109,6 +112,7 @@ Hosts and groups defined in `inventories/hosts.yml`. Group variables in `invento
 | `users` | System users, SSH keys, sudo, home directories |
 | `openbsd_firewall` | pf, dhcpd, unbound, resolv.conf (OpenBSD, raw module) |
 | `wireguard_server` | WireGuard VPN on OpenBSD |
+| `openwrt_ap` | OpenWrt dumb access point: SSH keys, identity, Wi-Fi (`community.openwrt`, no Python) |
 | `gpu_passthrough` | VFIO/IOMMU on Proxmox for PCI passthrough |
 | `dns_client` | /etc/resolv.conf configuration |
 | `packages` | System packages from variable list |
