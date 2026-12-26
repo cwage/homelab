@@ -31,7 +31,7 @@
           $TTL 300
 
           @       IN  SOA dns1.lan.quietlife.net. hostmaster.lan.quietlife.net. (
-                      2026110600  ; serial (YYYYMMDDNN)
+                      2026122500  ; serial (YYYYMMDDNN)
                       3600        ; refresh
                       600         ; retry
                       604800      ; expire
@@ -59,6 +59,7 @@
           shield          IN  A       10.10.15.22
           remarkable      IN  A       10.10.15.115
           lattepandaeth   IN  A       10.10.15.130
+          cwastro         IN  A       10.10.15.230
 
           ; CNAME records — service aliases
           firewall        IN  CNAME   fw1.lan.quietlife.net.
@@ -84,7 +85,7 @@
           $TTL 300
 
           @       IN  SOA dns1.lan.quietlife.net. hostmaster.lan.quietlife.net. (
-                      2026110600  ; serial
+                      2026122500  ; serial
                       3600        ; refresh
                       600         ; retry
                       604800      ; expire
@@ -112,6 +113,7 @@
           22      IN  PTR     shield.lan.quietlife.net.
           115     IN  PTR     remarkable.lan.quietlife.net.
           130     IN  PTR     lattepandaeth.lan.quietlife.net.
+          230     IN  PTR     cwastro.lan.quietlife.net.
         '';
       };
     };
