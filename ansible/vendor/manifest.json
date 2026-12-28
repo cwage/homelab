@@ -10,7 +10,7 @@
     "ansible_core": "2.21.4",
     "commit": "b41dd19c92463768653ed51345b4403fef7e9cc3",
     "repository": "https://github.com/ansible-collections/community.general",
-    "sha256": "3cd1117072d43d4086963181cde13ad87a02876799297d031f0c5d596dea5410",
+    "sha256": "75a41969a72ed2f83f0e25a1c3451939937086162b9463b64aa22bea773a8f76",
     "version": "11.4.9"
   },
   "community.hashi_vault": {

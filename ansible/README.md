@@ -99,7 +99,8 @@ These archives contain the runtime files selected in
 [`scripts/vendor-collection.sh`](scripts/vendor-collection.sh), along with
 upstream metadata, READMEs and licenses. The selection excludes upstream test
 credentials and unrelated examples. It includes the POSIX and OpenWrt plugins,
-OpenWrt roles, the `community.general.doas` become plugin and the
+OpenWrt roles, the `community.general.doas` become plugin, the
+`community.general.archive` module used by `ansible.builtin.archive`, and the
 `community.hashi_vault.vault_kv2_get` lookup with its supporting code. When
 adding another plugin, check the file list, update the plugin checks and
 refresh its archive even if the version stays the same.

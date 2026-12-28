@@ -28,6 +28,9 @@ if missing:
 }
 
 check_plugins module ansible.posix.authorized_key ansible.posix.mount
+# The gaming archive tasks are dynamically included, so syntax checks miss
+# this redirect from ansible-core to community.general.archive.
+check_plugins module ansible.builtin.archive
 check_plugins module community.openwrt.copy community.openwrt.service community.openwrt.uci
 check_plugins become community.general.doas
 check_plugins lookup community.hashi_vault.vault_kv2_get

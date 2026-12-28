@@ -11,7 +11,10 @@ fi
 paths=(galaxy.yml README.md meta)
 case "$COLLECTION" in
     ansible.posix) paths+=(COPYING PSF-license.txt plugins) ;;
-    community.general) paths+=(COPYING LICENSES REUSE.toml plugins/become/doas.py) ;;
+    community.general)
+        paths+=(COPYING LICENSES REUSE.toml plugins/become/doas.py
+                plugins/modules/archive.py plugins/doc_fragments/attributes.py)
+        ;;
     community.hashi_vault)
         paths+=(LICENSE LICENSES plugins/lookup/vault_kv2_get.py
                 plugins/doc_fragments plugins/module_utils plugins/plugin_utils)
