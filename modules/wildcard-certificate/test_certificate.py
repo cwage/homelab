@@ -3,11 +3,11 @@
 import contextlib
 import io
 import json
-from pathlib import Path
 import ssl
 import tempfile
-from typing import Any
 import unittest
+from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import certificate as job
@@ -111,9 +111,9 @@ class CertificateTests(unittest.TestCase):
             patch.object(job, "certificate_info", return_value=self.info(29)),
             patch.object(job, "run", side_effect=job.JobError("issuance failed")),
             patch.object(job, "publish") as publish,
+            self.assertRaises(job.JobError),
         ):
-            with self.assertRaises(job.JobError):
-                job.renew(self.cfg)
+            job.renew(self.cfg)
         publish.assert_not_called()
 
     def test_publish_uses_cas_and_preserves_other_fields(self):
@@ -140,9 +140,9 @@ class CertificateTests(unittest.TestCase):
             patch.object(job.ssl, "create_default_context"),
             patch.object(job, "run", side_effect=job.JobError("validation failed")),
             patch.object(job, "bao_request") as request,
+            self.assertRaises(job.JobError),
         ):
-            with self.assertRaises(job.JobError):
-                job.publish(self.cfg, self.stored, directory)
+            job.publish(self.cfg, self.stored, directory)
         request.assert_not_called()
 
     def test_reject_certificate_that_does_not_extend_validity(self):
@@ -152,9 +152,9 @@ class CertificateTests(unittest.TestCase):
                 job, "certificate_info", side_effect=[self.info(40), self.info(60)]
             ),
             patch.object(job, "bao_request") as request,
+            self.assertRaises(job.JobError),
         ):
-            with self.assertRaises(job.JobError):
-                job.publish(self.cfg, self.stored, directory)
+            job.publish(self.cfg, self.stored, directory)
         request.assert_not_called()
 
     def test_stale_or_unreachable_listener_fails_propagation(self):
@@ -162,9 +162,9 @@ class CertificateTests(unittest.TestCase):
             with (
                 self.subTest(result=result),
                 patch.object(job, "probe", side_effect=[result]),
+                self.assertRaisesRegex(job.JobError, "propagation failed"),
             ):
-                with self.assertRaisesRegex(job.JobError, "propagation failed"):
-                    job.verify_propagation(self.cfg, "new-fingerprint")
+                job.verify_propagation(self.cfg, "new-fingerprint")
 
     def test_monitor_deduplicates_escalates_and_clears_on_recovery(self):
         with patch.object(job, "probe") as probe, patch.object(job, "notify") as notify:
