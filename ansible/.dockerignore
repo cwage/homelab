@@ -3,3 +3,7 @@
 !Dockerfile
 !Dockerfile.tinyfugue-builder
 !requirements.txt
+!requirements.yml
+!scripts/vendor.py
+!vendor/manifest.json
+!vendor/collections/*.tar.gz

@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Runs via make ansible-check, in a disposable container using the deploy image's
-# Dockerfile. Collections go into /tmp so local installs cannot mask bad pins.
+# Runs in a disposable, network-isolated container with the deploy image's collections.
 set -euo pipefail
 export PATH="/opt/venv/bin:$PATH"
 
 ansible --version
-ansible-galaxy collection install -r requirements.yml -p "$ANSIBLE_COLLECTIONS_PATH"
+python -B -m unittest discover -s tests -p 'test_vendor.py' -v
 
 # Syntax checks do not evaluate lookups or load become plugins. Load their
 # documentation explicitly to check resolution and requires_ansible metadata,
