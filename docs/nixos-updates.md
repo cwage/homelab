@@ -108,8 +108,8 @@ exact closure you're about to deploy.
 ## Distrusting a CA
 
 When a CA is compromised faster than nixpkgs can ship a new `nss-cacert`,
-`modules/base.nix` carries a `security.pki.caCertificateBlacklist` so every
-host drops the affected roots from the system bundle on the next deploy. This
+set `security.pki.caCertificateBlacklist` in `modules/base.nix` so every
+host distrusts the affected roots on the next deploy. This
 only covers things that read the system bundle (curl, nix, renovate, lego,
 prosody, Python/Go tools). Browsers already use CRLSets/OneCRL, and Docker
 images carry their own bundles and are fixed only when upstream rebuilds them.
@@ -121,12 +121,13 @@ advisory publishes, e.g. for the October 2026 eMudhra incident:
 ssh -i ansible/keys/deploy deploy@containers 'curl -sI https://dv-g3b-emudhra.we-have-a-problem.com/ >/dev/null && echo TRUSTED || echo blocked'
 ```
 
-**Backing it out.** The blacklist is tech debt. Once a lock refresh brings in
-an `nss-cacert` that has already removed the roots (3.131.1 or later for the
-eMudhra incident; check with `ls /nix/store | grep nss-cacert` after a deploy),
-delete the blacklist from `modules/base.nix` in the same PR as the lock bump.
-Leaving a blacklist entry for a root that no longer exists is harmless but
-hides whether the upstream fix actually landed.
+**Backing it out.** Remove redundant entries in the same PR as the lock
+bump. In the built system's `/etc/ssl/certs/ca-bundle.crt`, verify each
+affected root is either absent or explicitly rejected for server authentication.
+For the eMudhra incident, NSS 3.131.1 removed `emSign ECC Root CA - G3`.
+Keeping that missing root on the local blacklist breaks the build. The
+NixOS 26.11 CA module blocks `Comodo AAA Services root`, so its label
+still appears in the bundle with `serverAuth` under `Rejected for`.
 
 ## Rolling back
 
