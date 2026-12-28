@@ -1,0 +1,30 @@
+{
+  "ansible.posix": {
+    "ansible_core": "2.21.4",
+    "commit": "e54b8bf68f583f2324861a8cb113d4f1bb20f3de",
+    "repository": "https://github.com/ansible-collections/ansible.posix",
+    "sha256": "361f20458f13ac7d3ce71d7fbc3ae946d901895f6921102e298605848ce9ca0b",
+    "version": "2.1.0"
+  },
+  "community.general": {
+    "ansible_core": "2.21.4",
+    "commit": "b41dd19c92463768653ed51345b4403fef7e9cc3",
+    "repository": "https://github.com/ansible-collections/community.general",
+    "sha256": "75a41969a72ed2f83f0e25a1c3451939937086162b9463b64aa22bea773a8f76",
+    "version": "11.4.9"
+  },
+  "community.hashi_vault": {
+    "ansible_core": "2.21.4",
+    "commit": "5d0f86fde0596e0dee6306d9480d74e782de1e78",
+    "repository": "https://github.com/ansible-collections/community.hashi_vault",
+    "sha256": "46214218bcbf7c36a23ea13a5601fb9ad9b04e983c4fd05a8d1fa9102892a22c",
+    "version": "6.2.1"
+  },
+  "community.openwrt": {
+    "ansible_core": "2.21.4",
+    "commit": "86a886f90e357740f0caf0ef4108fc2022020e7c",
+    "repository": "https://github.com/ansible-collections/community.openwrt",
+    "sha256": "251c4eae6e5d77ff1e9bdba26637ee7e689c84b2e6dcb703513de69f4ad7400b",
+    "version": "1.13.0"
+  }
+}

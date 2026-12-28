@@ -1,4 +1,4 @@
-FROM debian:trixie-slim
+FROM debian:trixie-slim AS controller
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PIP_NO_CACHE_DIR=1
@@ -30,3 +30,12 @@ USER nonroot
 # Default to a shell so you can run any ansible command via `docker compose run`
 ENTRYPOINT ["/bin/bash", "-lc"]
 CMD ["ansible --version"]
+
+# Refreshes use the controller stage, so a changed pin never needs an old bundle.
+FROM controller AS runtime
+ENV ANSIBLE_COLLECTIONS_PATH=/opt/ansible/collections \
+    ANSIBLE_COLLECTIONS_SCAN_SYS_PATH=false
+USER root
+RUN --network=none --mount=type=bind,target=/inputs \
+    /opt/venv/bin/python /inputs/scripts/vendor.py install
+USER nonroot

@@ -22,8 +22,12 @@ init: ## Create root .env and set UID/GID for compose
 build: ## Build the Ansible Docker image
 	$(DC) build --pull
 
-galaxy: ## Install Ansible collections into collections/
-	$(DC) run --rm ansible ansible-galaxy collection install -r requirements.yml -p collections
+galaxy: ## Compatibility alias for building the controller with vendored collections
+	$(DC) build ansible
+
+.PHONY: vendor
+vendor: ## Refresh one approved GitHub release (COLLECTION, VERSION, COMMIT)
+	bash scripts/vendor-collection.sh
 
 check: ## Check pinned collections and playbook syntax without credentials or host access (CI)
 	docker compose --env-file /dev/null -f docker-compose.check.yml run --build --rm check
