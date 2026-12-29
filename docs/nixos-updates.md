@@ -21,15 +21,21 @@ analogue of `dist-upgrade`, e.g. [#299](https://github.com/cwage/homelab/pull/29
 
 ## The weekly loop
 
-Every Monday around 06:00 Central, Renovate runs on `containers` and opens
-PRs against this repo. Typically:
+Every Monday between 06:00 and 06:30 Central, the timer on `containers`
+starts Renovate. The repo allows new updates before 08:00 Central on Monday.
+Expect these PRs when updates are available.
 
-- **`chore(deps): refresh flake.lock`** — every flake input moved to the head
-  of its ref. Usually just nixpkgs.
+- **`chore(deps): refresh flake.lock`** — refresh the inputs at their existing
+  refs even if the ordinary update queue is full.
 - **`chore(deps): update container images`** — minor/patch bumps for the
-  compose image pins under `hosts/containers/stacks/` and `lego/`, grouped
-  into one PR. Majors (traefik 3, postgres 18, ...) come as separate PRs.
-- Occasionally Actions pins or a build Dockerfile.
+  Compose image pins and build Dockerfiles, grouped into one PR.
+- Actions and Ansible updates. [Collection PRs](../ansible/README.md#refreshing-a-collection)
+  also need a reviewed vendor refresh.
+
+Request major upgrades on the [dependency dashboard](#the-dependency-dashboard)
+when ready to review them. Compose retains intermediate majors for staged
+migrations such as Postgres. Actions and collections target the newest major
+of each dependency. Review intervening release notes before skipping versions.
 
 CI (`checks` workflow) builds all four host toplevels on every lock or
 host/module PR, and runs trufflehog on everything. Green CI on a lock PR means
@@ -81,13 +87,12 @@ make nix-deploy-host HOST=containers
 ssh -i ansible/keys/deploy deploy@containers 'cd /opt/stacks && docker compose pull && docker compose up -d'
 ```
 
-Compose recreates only the containers whose image changed. Majors deserve a
-read of the release notes first; leaving that PR open costs nothing.
+Check the running image versions after rollout. A Nix switch alone can leave
+Compose running the old images ([#337](https://github.com/cwage/homelab/issues/337)).
 
-If the grouped PR also bumped `lego/docker-compose.yml`, nothing runs on a
-host for that one: the lego stack runs from the workstation via `make lego-*`,
-so the new image is picked up by the next `make lego-renew` from an
-up-to-date checkout.
+The [wildcard renewal job](tls-certificates.md#automated-renewal-and-live-checks)
+on `containers` uses the pin in `lego/docker-compose.yml` after a Nix deploy.
+The workstation recovery commands use the same pin from the local checkout.
 
 ### Deploying from the branch instead
 
@@ -108,8 +113,8 @@ exact closure you're about to deploy.
 ## Distrusting a CA
 
 When a CA is compromised faster than nixpkgs can ship a new `nss-cacert`,
-`modules/base.nix` carries a `security.pki.caCertificateBlacklist` so every
-host drops the affected roots from the system bundle on the next deploy. This
+set `security.pki.caCertificateBlacklist` in `modules/base.nix` so every
+host distrusts the affected roots on the next deploy. This
 only covers things that read the system bundle (curl, nix, renovate, lego,
 prosody, Python/Go tools). Browsers already use CRLSets/OneCRL, and Docker
 images carry their own bundles and are fixed only when upstream rebuilds them.
@@ -121,12 +126,13 @@ advisory publishes, e.g. for the October 2026 eMudhra incident:
 ssh -i ansible/keys/deploy deploy@containers 'curl -sI https://dv-g3b-emudhra.we-have-a-problem.com/ >/dev/null && echo TRUSTED || echo blocked'
 ```
 
-**Backing it out.** The blacklist is tech debt. Once a lock refresh brings in
-an `nss-cacert` that has already removed the roots (3.131.1 or later for the
-eMudhra incident; check with `ls /nix/store | grep nss-cacert` after a deploy),
-delete the blacklist from `modules/base.nix` in the same PR as the lock bump.
-Leaving a blacklist entry for a root that no longer exists is harmless but
-hides whether the upstream fix actually landed.
+**Backing it out.** Remove redundant entries in the same PR as the lock
+bump. In the built system's `/etc/ssl/certs/ca-bundle.crt`, verify each
+affected root is either absent or explicitly rejected for server authentication.
+For the eMudhra incident, NSS 3.131.1 removed `emSign ECC Root CA - G3`.
+Keeping that missing root on the local blacklist breaks the build. The
+NixOS 26.11 CA module blocks `Comodo AAA Services root`, so its label
+still appears in the bundle with `serverAuth` under `Rejected for`.
 
 ## Rolling back
 
@@ -154,25 +160,57 @@ roll it back and don't proceed to the others.
 
 ## The dependency dashboard
 
-Renovate keeps issue [#307](https://github.com/cwage/homelab/issues/307) as a
-status page, rewritten every run. You never maintain it, but it's useful for:
+Renovate maintains [#307](https://github.com/cwage/homelab/issues/307).
+Tick a single **Pending Approval** entry to request a major update on the
+next run. Approval only requests a PR. Merges and deployments stay manual.
+Use **Rebase** to refresh a stale PR and **Ignored** to reconsider a closed
+update. Existing PRs can still occupy slots after an approval rule changes.
 
-- **Awaiting schedule**: what next Monday will open. Tick a box to open that
-  PR on the next run instead of waiting.
-- **Ignored**: a PR closed without merging lands here and Renovate won't
-  reopen it. Tick its box to un-ignore.
-- **Rebase**: a PR that fell behind master has a rebase checkbox in its body;
-  ticking it makes Renovate redo it fresh next run.
+**Rate-Limited** means Renovate reached one of its own limits. The service
+sets `prConcurrentLimit = 10` and branches inherit that cap. The repo sets
+`prHourlyLimit` to zero, which only removes the hourly limit. Dashboard
+requests can bypass the caps. Avoid the bulk checkboxes. In September 2026
+ten requested updates opened alongside five routine PRs, blocking lock
+refreshes ([#370](https://github.com/cwage/homelab/issues/370)).
 
-Renovate rebases its own open PRs as master moves and closes ones that
-become obsolete. Its branches never need hand-editing.
+Grouping reduces the number of PRs and priority orders pending updates.
+Neither opens a slot in a full queue. The rule for the Nix manager's
+`lockFileMaintenance` on the root `flake.nix` sets both concurrent limits
+to zero for that refresh alone. Release changes in `flake.nix` still use
+the normal queue. The exception keeps the Monday schedule.
 
-To run it outside the schedule (it only opens PRs inside the schedule window
-unless a dashboard box is ticked):
+### Verifying a queue change
+
+Renovate reads `renovate.json` from master on each run. Changes to that file
+take effect after merge without a host deploy. To validate the repo config
+with the pinned Renovate version, run this from the repo root in the Nix builder.
+
+```bash
+nix shell --inputs-from . nixpkgs#renovate --command renovate-config-validator --no-global --strict renovate.json
+```
+
+1. Let the scheduled run process a full queue without ticking a box. Confirm
+   the dashboard shows the current nixpkgs ref and drops an already merged
+   release bump. If an input moved, look for `renovate/lock-file-maintenance-flake`
+   and verify the `nix-build` job builds dns1, bao, containers and xmpp1.
+   Unchanged inputs need no PR.
+2. If the dashboard still shows old inputs, check the service journal locally.
+   A successful service exit can include a skipped repository. Look for
+   external host errors, API rate errors or lock update failures before
+   changing limits. Keep private log lines out of GitHub.
+3. To unblock one refresh manually, tick only **refresh flake.lock**.
+   This bypasses limits, so it cannot verify normal scheduled behavior.
+
+The last 50 journal lines usually include the repository result.
+
+```bash
+ssh -i ansible/keys/deploy deploy@containers journalctl -u renovate -n 50 --no-pager
+```
+
+If needed, start an extra run after selecting the desired dashboard entry.
 
 ```bash
 ssh -i ansible/keys/deploy deploy@containers sudo -n systemctl start renovate.service
-ssh -i ansible/keys/deploy deploy@containers journalctl -u renovate -n 50 --no-pager
 ```
 
 ## The staleness nag

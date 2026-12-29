@@ -1,0 +1,65 @@
+---
+# The SSID and passphrase come from OpenBao. A band can override the shared
+# values with ssid_<band> / passphrase_<band>. Passphrases are trimmed because
+# `bao kv put ... passphrase=-` stores the trailing newline typed at the prompt.
+
+- name: Check Wi-Fi passphrase length
+  ansible.builtin.assert:
+    that:
+      - (_passphrase | length) >= 8
+      - (_passphrase | length) <= 63
+    fail_msg: "The Wi-Fi passphrase for the {{ item.band }} band must be 8 to 63 characters."
+    quiet: true
+  vars:
+    _passphrase: "{{ openwrt_ap_wifi_secret['passphrase_' ~ item.band] | default(openwrt_ap_wifi_secret.passphrase) | string | trim }}"
+  loop: "{{ openwrt_ap_radios }}"
+  loop_control:
+    label: "{{ item.radio }}"
+
+# Set before the access point is enabled, so it never comes up with WPA2
+# selected and no key. no_log keeps the passphrase out of task output; the
+# price is that this task shows no diff.
+- name: Set Wi-Fi passphrase
+  community.openwrt.uci:
+    command: set
+    key: "wireless.{{ item.iface }}.key"
+    value: "{{ openwrt_ap_wifi_secret['passphrase_' ~ item.band] | default(openwrt_ap_wifi_secret.passphrase) | string | trim }}"
+    autocommit: true
+  no_log: true
+  loop: "{{ openwrt_ap_radios }}"
+  loop_control:
+    label: "{{ item.radio }}"
+  notify: Reload wifi
+
+- name: Configure radios and access points
+  community.openwrt.uci:
+    autocommit: true
+    operations:
+      - command: set
+        key: "wireless.{{ item.radio }}.country"
+        value: "{{ openwrt_ap_country }}"
+      - command: set
+        key: "wireless.{{ item.radio }}.channel"
+        value: "{{ item.channel | string }}"
+      - command: set
+        key: "wireless.{{ item.radio }}.htmode"
+        value: "{{ item.htmode }}"
+      - command: set
+        key: "wireless.{{ item.iface }}.network"
+        value: "{{ openwrt_ap_network }}"
+      - command: set
+        key: "wireless.{{ item.iface }}.mode"
+        value: ap
+      - command: set
+        key: "wireless.{{ item.iface }}.ssid"
+        value: "{{ openwrt_ap_wifi_secret['ssid_' ~ item.band] | default(openwrt_ap_wifi_secret.ssid) | string }}"
+      - command: set
+        key: "wireless.{{ item.iface }}.encryption"
+        value: "{{ openwrt_ap_encryption }}"
+      - command: set
+        key: "wireless.{{ item.iface }}.disabled"
+        value: "0"
+  loop: "{{ openwrt_ap_radios }}"
+  loop_control:
+    label: "{{ item.radio }}"
+  notify: Reload wifi

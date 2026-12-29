@@ -19,6 +19,8 @@ kv/
 │   │       └── api_token, account_id    # OpenTofu Cloudflare provider (DNS + tunnel mgmt)
 │   ├── certs/                # TLS certificates (Let's Encrypt)
 │   │   └── lan.quietlife.net # Wildcard cert for *.lan.quietlife.net
+│   ├── wifi/                 # House Wi-Fi (see docs/wap.md)
+│   │   └── ssid, passphrase
 │   └── ssh/                  # SSH keys (if stored here)
 │
 ├── services/                 # Application/service secrets
