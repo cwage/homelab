@@ -57,6 +57,16 @@ in
     options = [ "rw" "_netdev" "hard" "nofail" "vers=3" "noatime" ];
   };
 
+  # Immich upload location (thumbnails/previews, encoded video, DB dumps).
+  # The Immich Postgres data dir is a named docker volume on the VM disk —
+  # network shares are unsupported for it. The photo archive itself is the
+  # read-only /mnt/nas/Pictures mount below, indexed in place.
+  fileSystems."/mnt/nas/immich" = {
+    device = "10.10.15.4:/volume1/immich";
+    fsType = "nfs";
+    options = [ "rw" "_netdev" "hard" "nofail" "vers=3" "noatime" ];
+  };
+
   # Read-only NAS shares — backup sources only, never written from here.
   fileSystems."/mnt/nas/Pictures" = {
     device = "10.10.15.4:/volume1/Pictures";
@@ -131,6 +141,25 @@ in
     device = "/dev/disk/by-uuid/479d8cc7-5779-4707-bb19-87b555d7580b";
     fsType = "ext4";
     options = [ "rw" "nofail" "noatime" ];
+  };
+
+  # Dedicated virtual disk for Jellyfin transcode segments (tofu/containers.tf,
+  # virtio1, serial "transcodes"), bind-mounted over /config/cache/transcodes
+  # in the jellyfin container. A 4K remux transcode writes ~80 Mbps of
+  # segments; on the root disk that filled / twice in October 2026, which
+  # crash-looped Jellyfin and broke immich-db. Here a runaway session can only
+  # fill this disk. autoFormat runs mkfs.ext4 only when the device has no
+  # filesystem. nofail so a missing disk doesn't drop the host into emergency
+  # mode (Jellyfin would then write to the empty mountpoint on /).
+  # nofail mounts aren't ordered before local-fs.target, so x-systemd.before
+  # makes dockerd wait for the mount at boot; otherwise the jellyfin bind
+  # mount could capture the bare directory on /. Set on the mount rather than
+  # docker.service so deploying it doesn't restart Docker.
+  fileSystems."/mnt/transcodes" = {
+    device = "/dev/disk/by-id/virtio-transcodes";
+    fsType = "ext4";
+    autoFormat = true;
+    options = [ "rw" "nofail" "noatime" "discard" "x-systemd.before=docker.service" ];
   };
 
   # --- NVIDIA GPU (GTX 1050 Ti, passed through from Proxmox) ---
@@ -222,6 +251,15 @@ in
     "z /opt/stacks/certs            0700 deploy users -"
     "d /opt/stacks/staticomment-ssh 0700 deploy users -"
     "z /opt/stacks/staticomment-ssh 0700 deploy users -"
+    # Jellyfin (linuxserver PUID/PGID 1000) writes transcode segments here.
+    "d /mnt/transcodes              0755 1000 1000 -"
+    "z /mnt/transcodes              0755 1000 1000 -"
+    "d /opt/stacks/seestar          0755 deploy users -"
+    "z /opt/stacks/seestar          0755 deploy users -"
+    # seestar_alp rewrites its config from the Settings page, so it is seeded
+    # once (C = copy only if absent) rather than symlinked from the store.
+    "C /opt/stacks/seestar/config.toml 0644 deploy users - ${./stacks/seestar/config.toml}"
+    "z /opt/stacks/seestar/config.toml 0644 deploy users -"
     "L+ /opt/stacks/docker-compose.yml - - - - ${./stacks/docker-compose.yml}"
     "L+ /opt/stacks/traefik-tls.yml    - - - - ${./stacks/traefik-tls.yml}"
     "L+ /opt/stacks/converse-webroot   - - - - ${converseWebroot}"
@@ -338,6 +376,23 @@ in
         permissions = "0600";
         manageDestinationDir = false;
         command = "${pkgs.docker}/bin/docker restart staticomment";
+      };
+
+      # seestar_alp firmware-auth key (docs/seestar.md): the RSA private key
+      # the Seestar firmware (7.18+) expects clients to sign its challenge
+      # with. Stored as the PEM body in `content`. /opt/stacks/seestar is
+      # 0755 deploy:users (declared above) and bind-mounted into the
+      # container, which runs as uid 1001 = deploy. The app caches the key
+      # after its first successful load, so rotation needs the restart.
+      stacks-seestar-interop-pem = {
+        path = "kv/data/stacks/containers/seestar-interop-pem";
+        field = "content";
+        destination = "/opt/stacks/seestar/seestar_client_key.pem";
+        owner = "deploy";
+        group = "users";
+        permissions = "0400";
+        manageDestinationDir = false;
+        command = "${pkgs.docker}/bin/docker restart seestar";
       };
 
       # --- Music stack (gluetun + slskd) secrets ---
@@ -482,6 +537,7 @@ in
         "Pictures"
         "Documents"
         "paperless"
+        "immich" # DB dumps under immich/library/backups; thumbs regenerable
         "Books"
         "bp"
         "caitstuff"
@@ -489,10 +545,16 @@ in
         "backup"
         "Misc"
         "Media"
-        "tb"
         "homelab-backups"
         "containers-configs"
         "tofu-state"
+      ];
+      # Movies/TV (~5.8T) outgrew the 12T USB drive. They're still in the B2
+      # sweep and re-acquirable via Radarr/Sonarr; the USB keeps the
+      # irreplaceable stuff.
+      pathExcludes.Media = [
+        "/Movies/**"
+        "/Television/**"
       ];
     };
 

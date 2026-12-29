@@ -14,7 +14,7 @@ The LAN is `10.10.15.0/24` under the domain `lan.quietlife.net`. A couple of ext
 | **fw1** | 10.10.15.1 | OpenBSD firewall/router — pf, DHCP, Unbound (recursive DNS), WireGuard VPN |
 | **dns1** | 10.10.15.15 | NSD authoritative DNS for `lan.quietlife.net` (NixOS) |
 | **bao** | 10.10.15.16 | Secrets management (OpenBao, a HashiCorp Vault fork; NixOS) |
-| **containers** | 10.10.15.11 | Docker host (NixOS) — [Traefik, Jellyfin, arr stack, Paperless](docs/services.md), GPU passthrough |
+| **containers** | 10.10.15.11 | Docker host (NixOS) — [Traefik, Jellyfin, arr stack, Paperless, Immich](docs/services.md), GPU passthrough |
 | **portanas** | 10.10.15.4 | Synology NAS — NFS storage backing media, documents, and [backups](backup/README.md) |
 | **felix** | 45.56.113.70 | Linode VPS |
 | **gaming1** | 45.56.118.89 | Linode VPS — LinuxGSM game servers |
@@ -82,8 +82,7 @@ cp .env.example .env
 # Ansible setup
 cd ansible
 make init          # sets UID/GID in .env for Docker user mapping
-make build         # builds the Ansible Docker image
-make galaxy        # installs Ansible collections
+make build         # build the controller with vendored collections
 make ping          # test connectivity to all hosts
 cd ..
 
@@ -105,7 +104,7 @@ make tofu-<target>        # runs target in tofu/Makefile
 
 Use `make ansible-help` and `make tofu-help` to list all available targets.
 
-All `ansible-*` (except `ansible-check`) and `tofu-*` targets run an OpenBao token preflight first
+All `ansible-*` (except `ansible-check` and `ansible-vendor`) and `tofu-*` targets run an OpenBao token preflight first
 (`bin/bao-token-status --check-min-ttl=1d`), so an expired/expiring `BAO_TOKEN`
 fails immediately with a clear message instead of a cryptic 403 partway through
 a playbook or provider call. Bypass with `SKIP_BAO_PREFLIGHT=1` (e.g. for
@@ -116,10 +115,14 @@ targets that don't touch OpenBao, or when bao itself is down).
 ### Ansible (host configuration)
 
 ```bash
-make ansible-check            # fresh collection install + compatibility/playbook syntax checks (CI; no credentials)
+make ansible-build            # rebuild the controller with vendored collections
+make ansible-check            # check the bundle, plugins, syntax and fixtures without credentials
+make ansible-vendor COLLECTION=community.openwrt VERSION=1.13.0 COMMIT=86a886f90e357740f0caf0ef4108fc2022020e7c  # refresh one reviewed release
 make ansible-ping             # test connectivity to all hosts
 make ansible-firewall         # apply firewall config (pf, DHCP, Unbound, WireGuard)
 make ansible-firewall-check   # dry-run firewall
+make ansible-wap              # apply OpenWrt access point config (Wi-Fi, SSH keys, dumb AP settings)
+make ansible-wap-check        # dry-run access point config
 make ansible-proxmox          # configure Proxmox host (users, NFS mounts)
 make ansible-felix            # configure Linode VPS
 make ansible-felix-check      # dry-run VPS config
@@ -129,11 +132,13 @@ make ansible-check-all        # dry-run all standard playbooks
 make ansible-run PLAY=playbooks/firewall.yml LIMIT=fw1 OPTS="--check --diff"
 ```
 
-Ansible collections are pinned in `ansible/requirements.yml` and updated through
-Renovate PRs. Run `make ansible-check` before merging, then `make ansible-galaxy`
-to install the merged pins locally. The controller runtime is pinned separately
-in `ansible/requirements.txt` and also tracked by Renovate; after a runtime
-update, run `make ansible-build` before installing collections.
+Ansible installs the [selected runtime files](ansible/README.md#refreshing-a-collection)
+from `ansible/vendor/` offline during the image build.
+The base image, Debian packages and Python dependencies still need a cache or
+network access. Renovate proposes changes to the pins in `ansible/requirements.yml`
+and the runtime in `ansible/requirements.txt`. Refresh the affected archives on
+collection PRs, run `make ansible-check` before merging and rebuild the deploy
+image after pulling either kind of update.
 See [Ansible validation](ansible/README.md#validation-and-collection-updates)
 for the checks and their limits.
 
@@ -146,6 +151,10 @@ make tofu-shell      # interactive shell in Tofu container
 ```
 
 ### NixOS (Proxmox image builder and host deployment)
+
+The Nix Makefile reads the version from `nix/Dockerfile` and selects a
+matching builder image and store volume. A version bump starts with a cold
+cache and preserves the previous volume. See [tooling updates](docs/nixos-updates.md#updating-local-tools).
 
 ```bash
 make nix-build      # build the Nix Docker image
@@ -160,6 +169,7 @@ make nix-clean      # remove Docker resources and build output
 ### OpenBao (secrets management CLI)
 
 ```bash
+make openbao-check                                       # build the CLI image and test it without a server or credentials
 make openbao-approle-enable                              # enable AppRole auth + create nixos-host policy (one-time)
 make openbao-approle-create-role NAME=dns1 IP=10.10.15.15  # create CIDR-bound role for a NixOS host
 make openbao-approle-show-role NAME=dns1                 # show role_id for a host
@@ -206,6 +216,7 @@ make install-precommit-hook  # install trufflehog pre-commit hook
 | [docs/tls-certificates.md](docs/tls-certificates.md) | Wildcard cert lifecycle: Let's Encrypt → OpenBao → Traefik/Proxmox |
 | [docs/adding-vm.md](docs/adding-vm.md) | Step-by-step guide to adding a new VM |
 | [docs/dns.md](docs/dns.md) | DNS setup: internal (NSD + Unbound) and external (Cloudflare) |
+| [docs/wap.md](docs/wap.md) | Wireless access point: OpenWrt management, bootstrap, recovery |
 | [docs/openbao.md](docs/openbao.md) | OpenBao operations: deploy, unseal, certs, backups |
 | [docs/openbao-secrets.md](docs/openbao-secrets.md) | KV secrets structure, policies, token management |
 | [docs/gpu-passthrough.md](docs/gpu-passthrough.md) | GPU passthrough setup on Proxmox |
