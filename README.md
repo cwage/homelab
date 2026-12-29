@@ -152,6 +152,10 @@ make tofu-shell      # interactive shell in Tofu container
 
 ### NixOS (Proxmox image builder and host deployment)
 
+The Nix Makefile reads the version from `nix/Dockerfile` and selects a
+matching builder image and store volume. A version bump starts with a cold
+cache and preserves the previous volume. See [tooling updates](docs/nixos-updates.md#updating-local-tools).
+
 ```bash
 make nix-build      # build the Nix Docker image
 make nix-template   # build NixOS Proxmox VMA template image (outputs to nix/output/)
@@ -165,6 +169,7 @@ make nix-clean      # remove Docker resources and build output
 ### OpenBao (secrets management CLI)
 
 ```bash
+make openbao-check                                       # build the CLI image and test it without a server or credentials
 make openbao-approle-enable                              # enable AppRole auth + create nixos-host policy (one-time)
 make openbao-approle-create-role NAME=dns1 IP=10.10.15.15  # create CIDR-bound role for a NixOS host
 make openbao-approle-show-role NAME=dns1                 # show role_id for a host

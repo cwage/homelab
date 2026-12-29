@@ -63,10 +63,18 @@
       ]
     },
     {
-      "description": "Minor/patch image bumps grouped per weekly run; majors stay separate",
-      "matchManagers": ["docker-compose", "dockerfile"],
+      "description": "Group the Compose images deployed to containers, including certificate renewal",
+      "matchManagers": ["docker-compose"],
+      "matchFileNames": ["hosts/containers/stacks/docker-compose.yml", "lego/docker-compose.yml"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "container images"
+    },
+    {
+      "description": "Group build and CLI image updates separately from deployed services",
+      "matchManagers": ["dockerfile"],
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "tooling images"
     },
     {
       "description": "Image tags without semver (e.g. 'latest', 'stable') can't be compared; leave them alone",
