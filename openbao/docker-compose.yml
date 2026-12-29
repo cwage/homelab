@@ -3,7 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: homelab-openbao:2.4.4
+    image: homelab-openbao:${OPENBAO_IMAGE_VERSION:?Use the openbao Makefile to select the CLI version}
+    pull_policy: never
     entrypoint: /bin/sh
     working_dir: /workspace
     environment:

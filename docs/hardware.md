@@ -15,6 +15,7 @@ graph TD
 
     subgraph LAN["LAN — 10.10.15.0/24"]
         fw1["fw1 (.1)<br/><small>OpenBSD · pf · DHCP · Unbound · WireGuard</small>"]
+        wap["wap (.2)<br/><small>GL.iNet Flint 2 · OpenWrt · Wi-Fi</small>"]
         portanas["portanas (.4)<br/><small>Synology DS1817+ · NFS storage</small>"]
 
         subgraph pve1["pve1 (.18) — Proxmox VE · Ryzen 7 1800X · 64 GB"]
@@ -29,6 +30,7 @@ graph TD
     internet -->|Cloudflare Tunnel| containers
     vpn_clients -->|WireGuard| fw1
     fw1 --- pve1
+    fw1 --- wap
     portanas -.-|NFS| containers
     fw1 --- dns1
 ```
@@ -64,6 +66,19 @@ Protectli Vault FW4B. Runs OpenBSD. Serves as the LAN gateway, DHCP server, recu
 | OS | OpenBSD 7.1 (i386) |
 
 NIC assignments: em0 (WAN), em1 (LAN — 10.10.15.1), em2–em3 unused.
+
+### wap — wireless access point
+
+GL.iNet GL-MT6000 (Flint 2) running vanilla OpenWrt as a dumb access point: it bridges Wi-Fi onto the LAN, and fw1 remains the gateway, DHCP server and resolver. Managed by Ansible; see [docs/wap.md](wap.md).
+
+| Component | Spec |
+|-----------|------|
+| Model | GL.iNet GL-MT6000 (Flint 2) |
+| Radios | 2.4 GHz and 5 GHz, Wi-Fi 6, 4x4 on each band |
+| Ports | 2x 2.5 GbE and 4x 1 GbE (one WAN, LAN1–LAN5) |
+| OS | OpenWrt 25.12.7 (mediatek/filogic) |
+
+Uplink is on a LAN port; the WAN port is unused.
 
 ### portanas — Synology NAS
 

@@ -1,6 +1,9 @@
 .PHONY: help build shell template check deploy deploy-host clean clean-all
 
 DC := docker compose --env-file ../.env
+# The upstream image keeps the Nix executable in /nix. Reusing a store
+# from an older image would hide the new binary, even after a rebuild.
+export NIX_IMAGE_VERSION := $(shell sed -n 's|^FROM nixos/nix:||p' Dockerfile)
 VMA_FILE := vzdump-qemu-nixos-template.vma.zst
 TEMPLATE_VMID := 9001
 PVE_HOST := pve1
@@ -44,7 +47,7 @@ deploy: output/$(VMA_FILE)
 	@echo "Template $(TEMPLATE_VMID) created on $(PVE_HOST)"
 
 check:
-	$(DC) run --rm --entrypoint bash -e HOSTS="$(HOSTS)" $(NIX_SVC) /workspace/nix/check.sh
+	$(DC) run --rm --build --entrypoint bash -e HOSTS="$(HOSTS)" -e NIX_IMAGE_VERSION $(NIX_SVC) /workspace/nix/check.sh
 
 deploy-host:
 	@[ -n "$(HOST)" ] || (echo "ERROR: HOST required (e.g., HOST=nixos-test)" && exit 1)
@@ -61,10 +64,10 @@ output/$(VMA_FILE):
 
 clean:
 	$(DC) down
-	docker rmi homelab-nix:latest 2>/dev/null || true
+	docker rmi homelab-nix:$(NIX_IMAGE_VERSION) 2>/dev/null || true
 	rm -rf output/
 
 clean-all:
 	$(DC) down -v
-	docker rmi homelab-nix:latest 2>/dev/null || true
+	docker rmi homelab-nix:$(NIX_IMAGE_VERSION) 2>/dev/null || true
 	rm -rf output/
