@@ -1,17 +1,17 @@
 {
   "ansible.posix": {
     "ansible_core": "2.21.4",
-    "commit": "e54b8bf68f583f2324861a8cb113d4f1bb20f3de",
+    "commit": "e98d9a0756458be1ac710988498000973889075c",
     "repository": "https://github.com/ansible-collections/ansible.posix",
-    "sha256": "361f20458f13ac7d3ce71d7fbc3ae946d901895f6921102e298605848ce9ca0b",
-    "version": "2.1.0"
+    "sha256": "26ba542e73b4a36a0ab53de8611f60e7d7433547498db7fc23a1c2b26734a092",
+    "version": "2.2.2"
   },
   "community.general": {
     "ansible_core": "2.21.4",
-    "commit": "b41dd19c92463768653ed51345b4403fef7e9cc3",
+    "commit": "19c23c5d46dc5d094845ce17792df7e38762f7ed",
     "repository": "https://github.com/ansible-collections/community.general",
-    "sha256": "75a41969a72ed2f83f0e25a1c3451939937086162b9463b64aa22bea773a8f76",
-    "version": "11.4.9"
+    "sha256": "739b4601ea96e52bed0b81e4a3696801f923e881e03770c98c2eaf710854c761",
+    "version": "11.4.10"
   },
   "community.hashi_vault": {
     "ansible_core": "2.21.4",
