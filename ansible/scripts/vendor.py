@@ -2,16 +2,16 @@
 
 import hashlib
 import json
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
+from pathlib import Path
 
-from ansible import __version__ as core_version
 import yaml
+from ansible import __version__ as core_version
 
 
 def pins(root: Path) -> dict[str, str]:
@@ -53,27 +53,49 @@ def check_archive(path: Path, name: str, version: str) -> None:
         check_metadata(json.load(manifest)["collection_info"], name, version)
 
 
+def prepare_source(source: Path, name: str, version: str) -> str:
+    metadata = source / "galaxy.yml"
+    info = yaml.safe_load(metadata.read_text())
+    repository = f"https://github.com/ansible-collections/{name}"
+    if info["repository"].removesuffix(".git") != repository:
+        raise ValueError(f"Unexpected upstream repository for {name}")
+    # In community.general 13.5.2 only the omitted OpenNebula inventory plugin
+    # uses this library (upstream PR #12302). Adjust the staged copy only.
+    if (
+        name == "community.general"
+        and version.startswith("13.")
+        and info.get("dependencies") == {"community.library_inventory_filtering_v1": ">=1.0.0"}
+    ):
+        plugins = source / "plugins"
+        if (plugins / "inventory").exists() or any(
+            b"library_inventory_filtering_v1" in path.read_bytes() for path in plugins.rglob("*.py")
+        ):
+            raise ValueError(f"Review inventory filtering before vendoring {name}")
+        del info["dependencies"]
+        metadata.write_text(yaml.safe_dump(info, sort_keys=False))
+    check_metadata(info, name, version)
+    return repository
+
+
 def build(root: Path, name: str, version: str, commit: str) -> None:
     if pins(root).get(name) != version or not re.fullmatch("[0-9a-f]{40}", commit):
         raise ValueError(f"Check requirements.yml and reviewed commit for {name} {version}")
     lock = root / "vendor/manifest.json"
     records = json.loads(lock.read_text()) if lock.exists() else {}
-    repository = f"https://github.com/ansible-collections/{name}"
     with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp) / "source"
         source.mkdir()
         with tarfile.open(fileobj=sys.stdin.buffer, mode="r|") as archive:
             archive.extractall(source, filter="data")
-        info = yaml.safe_load((source / "galaxy.yml").read_text())
-        check_metadata(info, name, version)
-        if info["repository"].removesuffix(".git") != repository:
-            raise ValueError(f"Unexpected upstream repository for {name}")
+        repository = prepare_source(source, name, version)
         subprocess.run(["ansible-galaxy", "collection", "build", str(source),
                         "--output-path", tmp], check=True)
         artifact = Path(tmp) / filename(name, version)
         check_archive(artifact, name, version)
-        records[name] = dict(version=version, repository=repository, commit=commit,
-                             ansible_core=core_version, sha256=digest(artifact))
+        records[name] = {
+            "version": version, "repository": repository, "commit": commit,
+            "ansible_core": core_version, "sha256": digest(artifact),
+        }
         target = root / "vendor/collections" / artifact.name
         staged = target.with_suffix(".tmp")
         shutil.copyfile(artifact, staged)
