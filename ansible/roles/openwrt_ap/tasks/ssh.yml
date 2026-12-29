@@ -1,0 +1,24 @@
+---
+# The whole file is managed: keys not listed in openwrt_ap_authorized_key_files
+# are removed.
+- name: Install authorized SSH keys
+  community.openwrt.copy:
+    dest: /etc/dropbear/authorized_keys
+    content: "{{ lookup('ansible.builtin.file', *openwrt_ap_authorized_key_files, wantlist=True) | join('\n') ~ '\n' }}"
+    owner: root
+    group: root
+    mode: "0600"
+
+# Runs after the keys are in place. The LuCI web UI still accepts the root
+# password, so a bad key list is recoverable without a reflash.
+- name: Set SSH password authentication
+  community.openwrt.uci:
+    autocommit: true
+    operations:
+      - command: set
+        key: dropbear.@dropbear[0].PasswordAuth
+        value: "{{ 'on' if openwrt_ap_ssh_password_auth else 'off' }}"
+      - command: set
+        key: dropbear.@dropbear[0].RootPasswordAuth
+        value: "{{ 'on' if openwrt_ap_ssh_password_auth else 'off' }}"
+  notify: Restart dropbear

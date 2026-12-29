@@ -26,6 +26,7 @@ All Ansible operations via Makefile targets (runs in containers):
 - `make access_check` - Verify SSH and sudo access
 - `make proxmox` - Configure the Proxmox hosts (users, mounts, baseline)
 - `make firewall` - Configure OpenBSD firewall (requires `--ask-become-pass`)
+- `make wap` / `make wap-check` - Configure / dry-run the OpenWrt access point
 - `make felix` - Configure VPS (felix) users
 - `make version` - Show Ansible version in container
 - `make sh` - Interactive shell inside Ansible container
@@ -49,7 +50,7 @@ make adhoc HOSTS=fw1 MODULE=ping
 
 ### Inventory Structure
 
-Three host groups defined in `inventories/hosts.yml`:
+Host groups defined in `inventories/hosts.yml`:
 
 1. **proxmox** - Debian-based Proxmox VE hosts
    - `pve1`: 10.10.15.18 (primary hypervisor)
@@ -57,7 +58,10 @@ Three host groups defined in `inventories/hosts.yml`:
 2. **openbsd_firewalls** - OpenBSD firewall/router appliances
    - `fw1`: 10.10.15.1 (primary gateway with WireGuard VPN)
 
-3. **linode_vps** - Remote VPS instances
+3. **openwrt_aps** - OpenWrt access points (no Python; `community.openwrt` modules, connects as root)
+   - `wap`: 10.10.15.2 (GL.iNet Flint 2, see `docs/wap.md`)
+
+4. **linode_vps** - Remote VPS instances
    - `felix`: 45.56.113.70:5344 (Linode VPS)
 
 ### Roles Overview
@@ -65,6 +69,7 @@ Three host groups defined in `inventories/hosts.yml`:
 - **users** - Manages system users with SSH keys, sudo access, secure home directories (0700)
 - **openbsd_firewall** - Deploys and validates pf.conf and dhcpd.conf on OpenBSD using `raw` module
 - **wireguard_server** - Configures WireGuard VPN on OpenBSD, manages interface and forwarding
+- **openwrt_ap** - Configures an OpenWrt dumb access point (SSH keys, identity, Wi-Fi) with `community.openwrt` modules
 - **packages** - Installs standard system packages from `system_packages` variable
 - **custom_packages** - Deploys custom .deb packages (e.g., tinyfugue)
 - **nginx** - Installs nginx, manages www-data group membership, removes default site
@@ -75,6 +80,7 @@ Three host groups defined in `inventories/hosts.yml`:
 - `playbooks/proxmox.yml` → `proxmox` hosts → `users` + `nfs_mounts` roles
 - `playbooks/users.yml` → `proxmox` hosts → `users` role (limited run)
 - `playbooks/firewall.yml` → `openbsd_firewalls` hosts → `wireguard_server` + `openbsd_firewall` roles
+- `playbooks/wap.yml` → `openwrt_aps` hosts → `community.openwrt.init` + `openwrt_ap` roles
 - `playbooks/vps.yml` → `linode_vps` hosts → `users` role
 - `playbooks/ping.yml` - Connectivity test
 - `playbooks/access_check.yml` - SSH/sudo verification
@@ -123,7 +129,7 @@ Users role supports both `ssh_pubkey` (literal string) and `ssh_pubkey_file` (pa
 
 ### Docker Configuration
 
-- Main container: `ansible` service runs ansible-core 2.16.x in Debian stable-slim
+- Main container: `ansible` service runs Ansible Core pinned in `requirements.txt` in Debian trixie-slim
 - Network mode: `host` (containers reach LAN hosts directly)
 - User mapping: Container runs as your UID/GID (set in .env via `make init`)
 - Volumes: Repo mounted at `/work` with SELinux `:Z` label

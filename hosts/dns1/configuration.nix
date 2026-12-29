@@ -31,7 +31,7 @@
           $TTL 300
 
           @       IN  SOA dns1.lan.quietlife.net. hostmaster.lan.quietlife.net. (
-                      2026072800  ; serial (YYYYMMDDNN)
+                      2026122600  ; serial (YYYYMMDDNN)
                       3600        ; refresh
                       600         ; retry
                       604800      ; expire
@@ -55,6 +55,9 @@
           nintendoswitch  IN  A       10.10.15.13
           pve1            IN  A       10.10.15.18
           lattepanda      IN  A       10.10.15.20
+          seestar         IN  A       10.10.15.21
+          shield          IN  A       10.10.15.22
+          cwastro         IN  A       10.10.15.23
           remarkable      IN  A       10.10.15.115
           lattepandaeth   IN  A       10.10.15.130
 
@@ -72,6 +75,7 @@
           git             IN  CNAME   containers.lan.quietlife.net.
           slskd           IN  CNAME   containers.lan.quietlife.net.
           chat            IN  CNAME   containers.lan.quietlife.net.
+          immich          IN  CNAME   containers.lan.quietlife.net.
         '';
       };
 
@@ -81,7 +85,7 @@
           $TTL 300
 
           @       IN  SOA dns1.lan.quietlife.net. hostmaster.lan.quietlife.net. (
-                      2026063000  ; serial
+                      2026122600  ; serial
                       3600        ; refresh
                       600         ; retry
                       604800      ; expire
@@ -105,6 +109,9 @@
           16      IN  PTR     bao.lan.quietlife.net.
           18      IN  PTR     pve1.lan.quietlife.net.
           20      IN  PTR     lattepanda.lan.quietlife.net.
+          21      IN  PTR     seestar.lan.quietlife.net.
+          22      IN  PTR     shield.lan.quietlife.net.
+          23      IN  PTR     cwastro.lan.quietlife.net.
           115     IN  PTR     remarkable.lan.quietlife.net.
           130     IN  PTR     lattepandaeth.lan.quietlife.net.
         '';

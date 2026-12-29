@@ -1,0 +1,33 @@
+---
+# OpenWrt has no Python. The community.openwrt modules run as ucode on the
+# device, so gather_facts is disabled, and community.openwrt.init must run
+# before any other role: it sets the connection options those modules need and
+# registers the wifi/network handlers.
+- name: Manage OpenWrt access points
+  hosts: openwrt_aps
+  become: false
+  gather_facts: false
+  pre_tasks:
+    - name: Retrieve Wi-Fi credentials from OpenBao
+      tags: ['always']
+      block:
+        - name: Fetch Wi-Fi SSID and passphrase
+          ansible.builtin.set_fact:
+            openwrt_ap_wifi_secret: "{{ lookup('community.hashi_vault.vault_kv2_get',
+                                        'infra/wifi',
+                                        engine_mount_point=openbao_kv_mount,
+                                        url=openbao_addr,
+                                        token=openbao_token,
+                                        validate_certs=openbao_validate_certs).secret }}"
+          no_log: true
+      rescue:
+        - name: Fail with helpful message
+          ansible.builtin.fail:
+            msg: >-
+              Failed to retrieve Wi-Fi credentials from OpenBao
+              (secret: kv/infra/wifi, fields: ssid, passphrase).
+              Check that BAO_TOKEN is set in .env, OpenBao is unsealed,
+              and the secret exists (bao kv get -field=ssid kv/infra/wifi).
+  roles:
+    - community.openwrt.init
+    - openwrt_ap
