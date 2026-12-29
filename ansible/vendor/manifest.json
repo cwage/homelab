@@ -15,10 +15,10 @@
   },
   "community.hashi_vault": {
     "ansible_core": "2.21.4",
-    "commit": "5d0f86fde0596e0dee6306d9480d74e782de1e78",
+    "commit": "1b1698a6e065d88663c8cd460bdb1998aca00aeb",
     "repository": "https://github.com/ansible-collections/community.hashi_vault",
-    "sha256": "46214218bcbf7c36a23ea13a5601fb9ad9b04e983c4fd05a8d1fa9102892a22c",
-    "version": "6.2.1"
+    "sha256": "f18136f694f5eaec171a21dd8178f67be1df130fa15dda634942b94916aa27a6",
+    "version": "7.1.0"
   },
   "community.openwrt": {
     "ansible_core": "2.21.4",

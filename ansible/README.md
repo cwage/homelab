@@ -86,15 +86,16 @@ checks the installed versions and paths, exercises rejection of broken bundles,
 checks the modules, lookup and become plugins used here, and syntax-checks all playbooks.
 It checks the firewall's `doas` prompt and pipelining defaults, renders firewall
 templates with fixture data and creates and reads a gzip tarball using the
-gaming role's archive module. These checks run inside the isolated container.
+gaming role's archive module. The OpenBao KV v2 lookup runs against a mock
+`hvac` client to check the request options, returned data and handling of
+denied or missing paths. These checks run inside the isolated container.
 Unsupported `requires_ansible` metadata fails the check. It bypasses the
 OpenBao preflight and needs no `.env`, SSH key, or running homelab. The check
 runs with networking disabled and mounts the playbooks, roles, tests, host
 inventory, vendor inputs and validation configuration read-only.
 
-This validates collection installation, plugin loading, static playbook
-syntax, and the template fixtures. It does not execute host tasks, evaluate
-secret lookups, or exercise dynamic task includes and host-specific variables.
+These checks leave host tasks, live OpenBao authentication and secret reads,
+dynamic task includes and host-specific variables untested.
 Relevant host dry runs and manual review are still needed before deploying an update.
 
 After pulling runtime or collection changes, rebuild the deploy image with

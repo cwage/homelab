@@ -8,9 +8,12 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import yaml
+from ansible.errors import AnsibleError
 from ansible.plugins.loader import become_loader, init_plugin_loader, lookup_loader
+from hvac.exceptions import Forbidden, InvalidPath
 
 from scripts.vendor import check_metadata, pins, prepare_source, verify
 
@@ -18,16 +21,44 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class VendorTests(unittest.TestCase):
-    def test_controller_plugins(self) -> None:
-        # Import the packaged plugins and their helpers without using credentials.
-        # The firewall uses the short name, so exercise its redirect too.
+    @classmethod
+    def setUpClass(cls) -> None:
         init_plugin_loader()
+
+    def test_doas(self) -> None:
+        # The firewall uses the short name, so exercise its redirect too.
         doas = become_loader.get("doas")
         self.assertIsNotNone(doas)
         doas.set_options()
         self.assertFalse(doas.pipelining)
         self.assertTrue(doas.check_password_prompt(b"Password:"))
-        self.assertIsNotNone(lookup_loader.get("community.hashi_vault.vault_kv2_get"))
+
+    def test_openbao_lookup(self) -> None:
+        # Run the installed lookup without letting hvac discover credentials.
+        lookup = lookup_loader.get("community.hashi_vault.vault_kv2_get")
+        options = {
+            "url": "https://bao.invalid",
+            "engine_mount_point": "kv",
+            "auth_method": "none",
+            "validate_certs": True,
+        }
+        path = "fixtures/service"
+        with patch("hvac.Client") as client:
+            read = client.return_value.secrets.kv.v2.read_secret_version
+            read.return_value = {"data": {"data": {"port": 8080}, "metadata": {"version": 3}}}
+            (result,) = lookup.run([path], **options)
+            self.assertEqual(client.call_args.kwargs["url"], options["url"])
+            self.assertIs(client.call_args.kwargs["verify"], True)
+            read.assert_called_once_with(path=path, mount_point="kv", version=None)
+            self.assertEqual(result["secret"], {"port": 8080})
+            self.assertEqual(result["metadata"]["version"], 3)
+
+            for error in (Forbidden, InvalidPath):
+                with self.subTest(error=error):
+                    read.side_effect = error()
+                    with self.assertRaises(AnsibleError) as raised:
+                        lookup.run([path], **options)
+                    self.assertIsInstance(raised.exception.__cause__, error)
 
     def test_gaming_archive(self) -> None:
         # ansible-doc alone won't catch a missing module_utils import.
