@@ -76,24 +76,26 @@ them minor updates. Review the relevant
 particularly the stricter conditionals and templating introduced in 2.19.
 Renovate keeps Core patch updates separate from X.Y upgrades.
 
-The collection pins remain separate: a runtime upgrade does not approve a
-collection upgrade. General 12.x and hashi_vault 7.x require Core 2.17+, while
-General 13.x requires Core 2.18+. After merging a runtime prerequisite, request
-a rebase on the collection PRs so CI tests them against the new runtime.
+The collection pins remain separate. Review each collection upgrade independently.
+`community.general` 13.x requires Core 2.18+ and `community.hashi_vault` 7.x
+requires Core 2.17+. After merging a runtime prerequisite, request a rebase on
+the collection PRs so CI tests them against the new runtime.
 
 `make ansible-check` builds from the same Dockerfile as the deploy container,
 checks the installed versions and paths, exercises rejection of broken bundles,
 checks the modules, lookup and become plugins used here, and syntax-checks all playbooks.
-It also renders firewall templates on localhost with fixture data to exercise
-the controller's template lookup behavior without contacting a host.
+It checks the firewall's `doas` prompt and pipelining defaults, renders firewall
+templates with fixture data and creates and reads a gzip tarball using the
+gaming role's archive module. The OpenBao KV v2 lookup runs against a mock
+`hvac` client to check the request options, returned data and handling of
+denied or missing paths. These checks run inside the isolated container.
 Unsupported `requires_ansible` metadata fails the check. It bypasses the
 OpenBao preflight and needs no `.env`, SSH key, or running homelab. The check
 runs with networking disabled and mounts the playbooks, roles, tests, host
 inventory, vendor inputs and validation configuration read-only.
 
-This validates collection installation, plugin loading, static playbook
-syntax, and the template fixtures. It does not execute host tasks, evaluate
-secret lookups, or exercise dynamic task includes and host-specific variables.
+These checks leave host tasks, live OpenBao authentication and secret reads,
+dynamic task includes and host-specific variables untested.
 Relevant host dry runs and manual review are still needed before deploying an update.
 
 After pulling runtime or collection changes, rebuild the deploy image with
@@ -133,6 +135,14 @@ builds a collection with `ansible-galaxy collection build` and records the
 repository, commit, version, builder version and archive SHA-256 in the manifest.
 It rejects newly declared collection dependencies for explicit review.
 Git credentials and deployment secrets stay outside the container.
+
+The reduced `community.general` 13.x bundle omits the OpenNebula inventory
+plugin and [its inventory filtering dependency](https://github.com/ansible-collections/community.general/pull/12302).
+The builder removes only the reviewed `community.library_inventory_filtering_v1 >=1.0.0`
+declaration from the temporary source metadata. It rejects other constraints
+and additional dependencies. It also stops if the selected plugins include an
+inventory plugin or reference the library. The installer still rejects any
+archive with collection dependencies.
 
 For a version bump, remove the superseded archive from `vendor/collections/`
 after reviewing the replacement. Repeat for each changed pin. Check license

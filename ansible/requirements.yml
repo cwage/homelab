@@ -5,8 +5,8 @@ collections:
   - name: ansible.posix
     version: "2.2.2"
   - name: community.general
-    version: "11.4.10"
+    version: "13.5.2"
   - name: community.hashi_vault
-    version: "6.2.1"
+    version: "7.1.0"
   - name: community.openwrt
     version: "1.13.0"
