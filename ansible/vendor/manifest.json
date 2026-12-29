@@ -8,10 +8,10 @@
   },
   "community.general": {
     "ansible_core": "2.21.4",
-    "commit": "19c23c5d46dc5d094845ce17792df7e38762f7ed",
+    "commit": "3bc13b2246a3961b0be7719eb1d94217d9d42e0b",
     "repository": "https://github.com/ansible-collections/community.general",
-    "sha256": "739b4601ea96e52bed0b81e4a3696801f923e881e03770c98c2eaf710854c761",
-    "version": "11.4.10"
+    "sha256": "df33c352ac6e0823f16e8bf7c5ab8ac918aaf07ea9271acbe6457856c832b224",
+    "version": "12.6.8"
   },
   "community.hashi_vault": {
     "ansible_core": "2.21.4",
