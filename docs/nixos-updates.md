@@ -27,8 +27,10 @@ Expect these PRs when updates are available.
 
 - **`chore(deps): refresh flake.lock`** — refresh the inputs at their existing
   refs even if the ordinary update queue is full.
-- **`chore(deps): update container images`** — minor/patch bumps for the
-  Compose image pins and build Dockerfiles, grouped into one PR.
+- **`chore(deps): update tooling images`** — minor and patch updates for
+  Dockerfile base images.
+- **`chore(deps): update container images`** — minor and patch updates for
+  the Compose stack and the lego certificate renewal image on `containers`.
 - Actions and Ansible updates. [Collection PRs](../ansible/README.md#refreshing-a-collection)
   also need a reviewed vendor refresh.
 
@@ -75,6 +77,29 @@ behave. That check happens at deploy time.
 Order is a judgement call. `containers` first is a reasonable default (most
 moving parts, least critical), `dns1` last (everything depends on it, and it
 changes least).
+
+### Updating local tools
+
+Tooling PRs take effect on the workstation and in CI. No host deployment is
+needed. The root TruffleHog target builds the current Dockerfile before each
+scan. Use the Make targets for OpenBao and Nix so Compose gets the matching
+image tags from the Dockerfiles. The OpenBao check builds the CLI, verifies
+its version and runs the tools as `openbao` with networking disabled.
+
+The Nix Makefile derives `NIX_IMAGE_VERSION` from `nix/Dockerfile` for both
+the image tag and the Compose volume. The volume contains the Nix executable,
+so reusing it across versions would hide the upgraded binary. The first
+build for each version populates a fresh store. Older volumes remain on disk
+and can be reused when switching back. The Nix check verifies the actual
+version before building the hosts.
+
+Run the relevant checks from the repo root after pulling an update.
+
+```bash
+make openbao-check
+make nix-check
+make trufflehog
+```
 
 ### Deploying a container image bump
 

@@ -1,9 +1,11 @@
 SHELL := $(shell command -v bash)
 DC := docker compose --env-file ../.env
+# Renovate tracks the Dockerfile. Compose reuses the local CLI by tag.
+export OPENBAO_IMAGE_VERSION := $(shell sed -n 's|^FROM openbao/openbao:||p' Dockerfile)
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build approle-enable approle-create-role approle-show-role approle-list shell
+.PHONY: help build check approle-enable approle-create-role approle-show-role approle-list shell
 
 # Admin targets fetch the approle-admin token from KV (using the deploy
 # token in .env), then run the privileged command with it. The admin token
@@ -34,15 +36,19 @@ help:
 	@echo "  make approle-show-role NAME=dns1              Show role_id for a host"
 	@echo "  make approle-list                             List all AppRole roles"
 	@echo ""
-	@echo "General targets (use BAO_TOKEN from .env):"
+	@echo "General targets:"
 	@echo "  make build                                    Build the bao container image (jq, openssl, curl)"
+	@echo "  make check                                    Test the CLI image without credentials or a server"
 	@echo "  make shell                                    Interactive bao CLI shell"
 	@echo ""
-	@echo "Requires BAO_ADDR and BAO_TOKEN in root .env."
+	@echo "The check target runs without .env. Admin commands and the shell use BAO_ADDR and BAO_TOKEN in root .env."
 	@echo "Admin targets fetch the approle-admin token from kv/infra/openbao/admin-token."
 
 build:
 	$(DC) build bao
+
+check:
+	bash check.sh
 
 approle-enable:
 	$(call run-admin,/workspace/scripts/setup-approle.sh enable)
