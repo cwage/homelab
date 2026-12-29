@@ -9,6 +9,13 @@
 
 set -euo pipefail
 
+actual=$(nix --version)
+if [[ "${actual##* }" != "$NIX_IMAGE_VERSION" ]]; then
+    echo "Expected Nix $NIX_IMAGE_VERSION but the mounted store provides $actual" >&2
+    exit 1
+fi
+echo "$actual"
+
 HOSTS="${HOSTS:-dns1 bao containers xmpp1}"
 status=0
 
