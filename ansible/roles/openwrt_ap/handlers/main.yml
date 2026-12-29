@@ -1,0 +1,25 @@
+---
+# "Reload wifi" and "Restart network" come from community.openwrt.common, which
+# community.openwrt.init pulls in.
+
+- name: Reload system
+  community.openwrt.service:
+    name: system
+    state: reloaded
+
+- name: Restart dnsmasq
+  community.openwrt.service:
+    name: dnsmasq
+    state: restarted
+  listen: Restart DHCP services
+
+- name: Restart odhcpd
+  community.openwrt.service:
+    name: odhcpd
+    state: restarted
+  listen: Restart DHCP services
+
+- name: Restart dropbear
+  community.openwrt.service:
+    name: dropbear
+    state: restarted

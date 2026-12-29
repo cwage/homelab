@@ -3,27 +3,32 @@
   "extends": ["config:recommended"],
   "timezone": "America/Chicago",
   "schedule": ["before 8am on monday"],
-  "dependencyDashboard": true,
-  "dependencyDashboardTitle": "Renovate dependency dashboard",
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "Renovate dependency dashboard"
+  },
   "labels": ["dependencies"],
   "separateMajorMinor": true,
-  "separateMultipleMajor": true,
+  "major": {
+    "dependencyDashboardApproval": true
+  },
   "prHourlyLimit": 0,
   "enabledManagers": ["nix", "docker-compose", "github-actions", "dockerfile", "ansible-galaxy", "pip_requirements"],
   "lockFileMaintenance": {
-    "description": "Only flake.lock has a lockfile here: runs `nix flake update`, one PR with every input at its ref head",
+    "description": "Refresh all flake inputs at their current refs in one weekly PR",
     "enabled": true,
     "schedule": ["before 8am on monday"],
     "commitMessageAction": "Refresh",
     "commitMessageTopic": "flake.lock",
     "prBodyNotes": [
-      "Every flake input moved to the head of its ref. CI builds all four hosts; deploy each with `make nix-deploy-host HOST=<host>` to reset its staleness clock."
+      "Review the changed input revisions and all four host builds. After merging, deploy each host manually. The staleness check uses the deployed nixpkgs commit date."
     ]
   },
   "nix": {
     "enabled": true
   },
   "docker-compose": {
+    "separateMultipleMajor": true,
     "managerFilePatterns": [
       "/^hosts/containers/stacks/docker-compose\\.yml$/",
       "/^lego/docker-compose\\.yml$/"
@@ -31,16 +36,45 @@
   },
   "packageRules": [
     {
-      "description": "Tag-tracked flake inputs (none today) grouped with the lock refresh",
+      "description": "Group Nix input version changes separately from lock maintenance",
       "matchManagers": ["nix"],
       "groupName": "flake.lock",
       "commitMessageTopic": "flake.lock"
     },
     {
-      "description": "Minor/patch image bumps grouped per weekly run; majors stay separate",
-      "matchManagers": ["docker-compose", "dockerfile"],
+      "description": "Keep the weekly root lock refresh moving even when ordinary branches and PRs fill the queue",
+      "matchManagers": ["nix"],
+      "matchFileNames": ["flake.nix"],
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "branchConcurrentLimit": 0,
+      "prConcurrentLimit": 0
+    },
+    {
+      "description": "Check the exact upstream tag format used by the vendoring script without querying Galaxy",
+      "matchManagers": ["ansible-galaxy"],
+      "matchFileNames": ["ansible/requirements.yml"],
+      "matchDepTypes": ["galaxy-collection"],
+      "overrideDatasource": "github-tags",
+      "overridePackageName": "ansible-collections/{{{depName}}}",
+      "versioning": "semver",
+      "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/",
+      "prBodyNotes": [
+        "Review the upstream commit and refresh the matching archives and manifest before merging. See [Refreshing a collection](https://github.com/cwage/homelab/blob/master/ansible/README.md#refreshing-a-collection)."
+      ]
+    },
+    {
+      "description": "Group the Compose images deployed to containers, including certificate renewal",
+      "matchManagers": ["docker-compose"],
+      "matchFileNames": ["hosts/containers/stacks/docker-compose.yml", "lego/docker-compose.yml"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "container images"
+    },
+    {
+      "description": "Group build and CLI image updates separately from deployed services",
+      "matchManagers": ["dockerfile"],
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "tooling images"
     },
     {
       "description": "Image tags without semver (e.g. 'latest', 'stable') can't be compared; leave them alone",
@@ -61,7 +95,7 @@
       "separateMinorPatch": true
     },
     {
-      "description": "Actions pins grouped; low stakes",
+      "description": "Group Actions updates and propose only the newest major of each action",
       "matchManagers": ["github-actions"],
       "groupName": "github actions"
     }

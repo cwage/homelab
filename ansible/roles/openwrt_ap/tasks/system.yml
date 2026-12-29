@@ -1,0 +1,15 @@
+---
+- name: Set hostname and timezone
+  community.openwrt.uci:
+    autocommit: true
+    operations:
+      - command: set
+        key: system.@system[0].hostname
+        value: "{{ openwrt_ap_hostname }}"
+      - command: set
+        key: system.@system[0].zonename
+        value: "{{ openwrt_ap_zonename }}"
+      - command: set
+        key: system.@system[0].timezone
+        value: "{{ openwrt_ap_timezone }}"
+  notify: Reload system

@@ -18,7 +18,7 @@ subnet 10.10.15.0 netmask 255.255.255.0 {
 
 # --- Physical infrastructure ---
 host wap {                                          # wireless access point
-  hardware ethernet 78:d2:94:a3:95:1f;
+  hardware ethernet 94:83:c4:f5:4c:8f;
   fixed-address 10.10.15.2;
 }
 
@@ -81,4 +81,9 @@ host seestar {                                      # Seestar smart telescope (w
 host shield {                                       # Nvidia Shield TV (living room, wifi)
   hardware ethernet 48:b0:2d:34:5c:98;
   fixed-address 10.10.15.22;
+}
+
+host cwastro {                                      # Raspberry Pi
+  hardware ethernet dc:a6:32:df:09:87;
+  fixed-address 10.10.15.23;
 }
