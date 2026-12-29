@@ -19,6 +19,7 @@ jobs:
     outputs:
       nix: ${{ steps.filter.outputs.nix }}
       ansible: ${{ steps.filter.outputs.ansible }}
+      openbao: ${{ steps.filter.outputs.openbao }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -28,6 +29,10 @@ jobs:
             ansible:
               - 'ansible/**'
               - 'renovate.json'
+              - 'Makefile'
+              - '.github/workflows/checks.yml'
+            openbao:
+              - 'openbao/**'
               - 'Makefile'
               - '.github/workflows/checks.yml'
             nix:
@@ -46,6 +51,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: make trufflehog
+
+  openbao-cli:
+    needs: changes
+    if: needs.changes.outputs.openbao == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: make openbao-check
 
   nix-build:
     needs: changes
