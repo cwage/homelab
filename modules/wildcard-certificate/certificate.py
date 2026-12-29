@@ -8,7 +8,6 @@ import datetime
 import hashlib
 import json
 import os
-from pathlib import Path
 import socket
 import ssl
 import subprocess
@@ -16,6 +15,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 
 class JobError(Exception):
@@ -41,19 +41,19 @@ def probe(endpoint):
     # Verify chain, hostname AND validity, with SNI. DNS/connection/TLS errors
     # are failures, never a misleading "certificate has plenty of time".
     context = ssl.create_default_context()
-    with socket.create_connection(
-        (endpoint["host"], endpoint["port"]), timeout=10
-    ) as sock:
-        with context.wrap_socket(sock, server_hostname=endpoint["host"]) as conn:
-            der = conn.getpeercert(binary_form=True)
-            cert = conn.getpeercert()
-            if der is None or cert is None or not isinstance(cert.get("notAfter"), str):
-                raise ValueError("Listener did not return a certificate with an expiry")
-            fingerprint = hashlib.sha256(der).hexdigest()
-            not_after = cert["notAfter"]
-            assert isinstance(not_after, str)
-            expires = ssl.cert_time_to_seconds(not_after)
-            return fingerprint, expires
+    with (
+        socket.create_connection((endpoint["host"], endpoint["port"]), timeout=10) as sock,
+        context.wrap_socket(sock, server_hostname=endpoint["host"]) as conn,
+    ):
+        der = conn.getpeercert(binary_form=True)
+        cert = conn.getpeercert()
+        if der is None or cert is None or not isinstance(cert.get("notAfter"), str):
+            raise ValueError("Listener did not return a certificate with an expiry")
+        fingerprint = hashlib.sha256(der).hexdigest()
+        not_after = cert["notAfter"]
+        assert isinstance(not_after, str)
+        expires = ssl.cert_time_to_seconds(not_after)
+        return fingerprint, expires
 
 
 def bao_request(cfg, payload=None):
@@ -109,9 +109,9 @@ def publish(cfg, stored, cert_dir):
         certificate=pem,
         private_key=key.read_text(),
         issuer=issuer.read_text(),
-        expires=datetime.datetime.fromtimestamp(
-            expires, datetime.timezone.utc
-        ).strftime("%b %d %H:%M:%S %Y GMT"),
+        expires=datetime.datetime.fromtimestamp(expires, datetime.UTC).strftime(
+            "%b %d %H:%M:%S %Y GMT"
+        ),
         domain=domain,
     )
     # CAS prevents overwriting a concurrent manual renewal. A conflict fails
@@ -280,7 +280,7 @@ def main():
     except JobError as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         # Never print arbitrary exceptions from HTTP/ACME libraries: their
         # messages can contain response bodies, request headers or secrets.
         print(

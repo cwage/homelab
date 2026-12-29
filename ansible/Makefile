@@ -3,7 +3,7 @@ SHELL := $(shell command -v bash)
 DC := docker compose --env-file ../.env
 TRUFFLEHOG_ARGS ?= filesystem /work --fail --no-update --exclude-paths /work/.trufflehog-exclude.txt
 
-.PHONY: help init build galaxy check version ping access_check proxmox proxmox-check firewall firewall-check felix felix-check nas nas-check nas-discover openbao-test gaming gaming-check gaming-configs gaming-archive all check-all run adhoc sh build-tinyfugue trufflehog refresh-known-hosts
+.PHONY: help init build galaxy check version ping access_check proxmox proxmox-check firewall firewall-check wap wap-check felix felix-check nas nas-check nas-discover openbao-test gaming gaming-check gaming-configs gaming-archive all check-all run adhoc sh build-tinyfugue trufflehog refresh-known-hosts
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t- /' | sed 's/^/make /'
@@ -22,8 +22,12 @@ init: ## Create root .env and set UID/GID for compose
 build: ## Build the Ansible Docker image
 	$(DC) build --pull
 
-galaxy: ## Install Ansible collections into collections/
-	$(DC) run --rm ansible ansible-galaxy collection install -r requirements.yml -p collections
+galaxy: ## Compatibility alias for building the controller with vendored collections
+	$(DC) build ansible
+
+.PHONY: vendor
+vendor: ## Refresh one approved GitHub release (COLLECTION, VERSION, COMMIT)
+	bash scripts/vendor-collection.sh
 
 check: ## Check pinned collections and playbook syntax without credentials or host access (CI)
 	docker compose --env-file /dev/null -f docker-compose.check.yml run --build --rm check
@@ -48,6 +52,12 @@ firewall: ## Apply firewall configuration (requires BAO_TOKEN in .env)
 
 firewall-check: ## Dry-run firewall configuration (requires BAO_TOKEN in .env)
 	$(DC) run --rm ansible ansible-playbook playbooks/firewall.yml -vv --check --diff $(OPTS)
+
+wap: ## Apply OpenWrt access point configuration (requires BAO_TOKEN in .env)
+	$(DC) run --rm ansible ansible-playbook playbooks/wap.yml -vv $(OPTS)
+
+wap-check: ## Dry-run OpenWrt access point configuration (requires BAO_TOKEN in .env)
+	$(DC) run --rm ansible ansible-playbook playbooks/wap.yml -vv --check --diff $(OPTS)
 
 templates: ## Build Proxmox VM templates
 	$(DC) run --rm ansible ansible-playbook playbooks/pve-templates.yml -vv $(OPTS)
@@ -115,6 +125,7 @@ refresh-known-hosts: ## Refresh SSH known_hosts from all inventory hosts
 	@for entry in \
 		"10.10.15.18:22" \
 		"10.10.15.1:22" \
+		"10.10.15.2:22" \
 		"45.56.113.70:5344" \
 		"10.10.15.15:22" \
 		"10.10.15.16:22" \

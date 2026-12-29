@@ -1,0 +1,27 @@
+---
+# A dumb access point bridges Wi-Fi onto the LAN and leaves addressing to fw1.
+# The manual bootstrap (docs/wap.md) sets these by hand so the unit is safe to
+# plug in; they are repeated here so drift gets corrected.
+
+- name: Keep the LAN bridge a DHCP client
+  community.openwrt.uci:
+    command: set
+    key: network.lan.proto
+    value: dhcp
+    autocommit: true
+  notify: Restart network
+
+- name: Never serve DHCP or router advertisements on the LAN
+  community.openwrt.uci:
+    autocommit: true
+    operations:
+      - command: set
+        key: dhcp.lan.ignore
+        value: "1"
+      - command: set
+        key: dhcp.lan.dhcpv6
+        value: disabled
+      - command: set
+        key: dhcp.lan.ra
+        value: disabled
+  notify: Restart DHCP services

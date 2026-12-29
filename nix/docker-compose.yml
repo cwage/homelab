@@ -3,12 +3,13 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: homelab-nix:latest
+    image: homelab-nix:${NIX_IMAGE_VERSION:?Use the nix Makefile to select the builder version}
+    pull_policy: never
     working_dir: /workspace
     volumes:
       # Repo root (flake.nix lives here)
       - ..:/workspace
-      # Persist Nix store between builds
+      # The store also supplies the image's Nix executable.
       - nix-store:/nix
       # Build output
       - ./output:/output
@@ -27,3 +28,4 @@ services:
 
 volumes:
   nix-store:
+    name: ${COMPOSE_PROJECT_NAME}_nix-store-${NIX_IMAGE_VERSION}

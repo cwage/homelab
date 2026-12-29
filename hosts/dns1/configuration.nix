@@ -31,7 +31,7 @@
           $TTL 300
 
           @       IN  SOA dns1.lan.quietlife.net. hostmaster.lan.quietlife.net. (
-                      2026110600  ; serial (YYYYMMDDNN)
+                      2026122600  ; serial (YYYYMMDDNN)
                       3600        ; refresh
                       600         ; retry
                       604800      ; expire
@@ -57,6 +57,7 @@
           lattepanda      IN  A       10.10.15.20
           seestar         IN  A       10.10.15.21
           shield          IN  A       10.10.15.22
+          cwastro         IN  A       10.10.15.23
           remarkable      IN  A       10.10.15.115
           lattepandaeth   IN  A       10.10.15.130
 
@@ -84,7 +85,7 @@
           $TTL 300
 
           @       IN  SOA dns1.lan.quietlife.net. hostmaster.lan.quietlife.net. (
-                      2026110600  ; serial
+                      2026122600  ; serial
                       3600        ; refresh
                       600         ; retry
                       604800      ; expire
@@ -110,6 +111,7 @@
           20      IN  PTR     lattepanda.lan.quietlife.net.
           21      IN  PTR     seestar.lan.quietlife.net.
           22      IN  PTR     shield.lan.quietlife.net.
+          23      IN  PTR     cwastro.lan.quietlife.net.
           115     IN  PTR     remarkable.lan.quietlife.net.
           130     IN  PTR     lattepandaeth.lan.quietlife.net.
         '';
