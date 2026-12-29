@@ -48,8 +48,15 @@ make ansible-check             # same collection and syntax checks as CI
 make ansible-build             # rebuild the local deploy controller
 ```
 
-`requirements.yml` pins every collection to an exact version. Renovate opens
-weekly update PRs, grouping minor/patch updates and keeping majors separate.
+`requirements.yml` pins every collection to an exact version. Renovate's
+`ansible-galaxy` manager parses those pins and checks numeric `X.Y.Z` tags
+on the same `ansible-collections/<name>` GitHub repositories used by the
+vendor script. This keeps a Galaxy outage from aborting the entire Renovate
+run. Minor and patch updates share a weekly PR. Major updates wait for
+[dashboard approval](https://github.com/cwage/homelab/issues/307).
+
+Renovate proposes pins only. [Refresh the reviewed archives and manifest](#refreshing-a-collection)
+on the same PR before merging.
 The image build checks those pins against `vendor/manifest.json`, verifies
 each archive's SHA-256 and embedded identity and installs the local archives
 with networking disabled. CI and deployment use the image's copy in
