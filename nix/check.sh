@@ -19,11 +19,13 @@ echo "$actual"
 HOSTS="${HOSTS:-dns1 bao containers xmpp1}"
 status=0
 
-echo "::group::wildcard certificate offline checks"
-if ! nix build "/workspace#checks.x86_64-linux.wildcard-certificate" --no-link; then
-    status=1
-fi
-echo "::endgroup::"
+for check in wildcard-certificate b2-cryptcheck; do
+    echo "::group::${check} offline checks"
+    if ! nix build "/workspace#checks.x86_64-linux.${check}" --no-link; then
+        status=1
+    fi
+    echo "::endgroup::"
+done
 
 for host in ${HOSTS}; do
     echo "::group::nix build ${host}"

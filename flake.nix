@@ -109,16 +109,21 @@
         default = self.packages.${system}.proxmox-template;
       };
 
-      checks.${system}.wildcard-certificate =
-        let pkgs = nixpkgs.legacyPackages.${system};
-        in pkgs.runCommand "wildcard-certificate-check" {
-          nativeBuildInputs = [ pkgs.python3 pkgs.ruff pkgs.mypy ];
-        } ''
-          cp ${./modules/wildcard-certificate}/*.py .
-          ruff check *.py
-          mypy --check-untyped-defs certificate.py test_certificate.py
-          python -m unittest -v test_certificate
-          touch $out
-        '';
+      checks.${system} =
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          pythonCheck = name: extraInputs: pkgs.runCommand "${name}-check" {
+            nativeBuildInputs = [ pkgs.python3 pkgs.ruff pkgs.mypy ] ++ extraInputs;
+          } ''
+            cp ${./modules/${name}}/*.py .
+            ruff check *.py
+            mypy --check-untyped-defs *.py
+            python -m unittest -v -b test_*.py
+            touch $out
+          '';
+        in {
+          wildcard-certificate = pythonCheck "wildcard-certificate" [];
+          b2-cryptcheck = pythonCheck "b2-cryptcheck" [ pkgs.rclone ];
+        };
     };
 }
