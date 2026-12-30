@@ -38,7 +38,9 @@ Secrets (API tokens, deploy keys, TLS certs) are stored in OpenBao and fetched v
 
 ### Backups
 
-NAS data is backed up to Backblaze B2 via a Dockerized rclone container with encrypted remotes. See [backup/README.md](backup/README.md).
+On `containers`, [NixOS timers](modules/backups.nix) back up NAS shares to encrypted Backblaze B2 storage and a local USB drive. See [backup/README.md](backup/README.md) for the separate workstation tooling.
+
+On the first of each month, `verify-b2-cryptcheck` checks the [configured shares](hosts/containers/configuration.nix). If only B2 nonce reads fail with `503 too_busy`, it retries those files after one minute and any remaining failures after another five minutes. Each retried file must match. Missing files, differences and other errors still fail the share and trigger the job's failure notification after the other shares finish.
 
 ## Repository layout
 
@@ -159,7 +161,7 @@ cache and preserves the previous volume. See [tooling updates](docs/nixos-update
 ```bash
 make nix-build      # build the Nix Docker image
 make nix-template   # build NixOS Proxmox VMA template image (outputs to nix/output/)
-make nix-check      # certificate-job lint/type checks/tests + all host builds (what CI runs)
+make nix-check      # certificate and B2 cryptcheck lint/type checks/tests + all host builds
 make nix-deploy     # upload VMA to Proxmox, restore as VMID 9001, convert to template
 make nix-deploy-host HOST=<name> [TARGET=<ip>] [NOCONFIRM=1]  # build, copy, show closure diff + dry-activate, confirm, switch
 make nix-shell      # interactive shell in Nix container

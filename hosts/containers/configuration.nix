@@ -503,8 +503,8 @@ in
   # Schedules are deliberately staggered: local first, then configs, then b2
   # consumes the fresh containers-configs snapshot.
   #
-  # Plus monthly restore verification on the 1st (issue #174), after the
-  # nightly jobs have finished:
+  # Monthly restore verification starts on the 1st (issue #174). The timers
+  # are independent. A long cryptcheck can overlap the next night's backups.
   #   - verify-b2-cryptcheck (05:00): hash-verify every synced file against
   #     B2 without downloading (Media excluded — cryptcheck reads all source
   #     bytes, and multi-TB over NFS makes the run take most of a day)

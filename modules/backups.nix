@@ -319,6 +319,7 @@ in
         serviceConfig = {
           Type = "oneshot";
           User = "root";
+          PrivateTmp = true;
         };
         script = ''
           set -euo pipefail
@@ -350,7 +351,8 @@ in
             # --one-way: files present only on the remote (deleted locally
             # since the last sync) are not errors. --min-age skips files the
             # nightly sync may not have uploaded yet.
-            if rclone cryptcheck "$src" "b2crypt:$path" --one-way --min-age "$MIN_AGE" "''${RCLONE_FLAGS[@]}"; then
+            if ${pkgs.python3}/bin/python ${./b2-cryptcheck/cryptcheck.py} \
+                "$src" "b2crypt:$path" --min-age "$MIN_AGE" "''${RCLONE_FLAGS[@]}"; then
               echo "OK: $path"
               SUCCEEDED+=("$path")
             else
