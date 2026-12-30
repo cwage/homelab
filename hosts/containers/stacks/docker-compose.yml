@@ -121,7 +121,7 @@ services:
       - proxy
 
   paperless-redis:
-    image: docker.io/library/redis:8.0.5
+    image: docker.io/library/redis:8.12.2
     container_name: paperless-redis
     restart: unless-stopped
     user: "${UID:-1000}:${GID:-1000}"
