@@ -384,17 +384,6 @@ path "kv/data/infra/cloudflare/calibre-access" {
 }
 EOF
 
-# Read access to the RHS specials SMS credentials (the JMP account's
-# XMPP creds + recipient number — modules/rhs-specials). Attached to
-# the containers host's AppRole, NOT the base nixos-host policy, so the
-# plaintext XMPP password is readable only by the one host that sends SMS:
-#   make openbao-approle-create-role NAME=containers2 IP=10.10.15.11 EXTRA_POLICIES=rhs-sms
-bao policy write rhs-sms - <<EOF
-path "kv/data/infra/rhs-sms" {
-  capabilities = ["read"]
-}
-EOF
-
 # Read access to the Renovate GitHub token (fine-grained PAT scoped to the
 # homelab repo — modules/renovate.nix). Attached to the containers host's
 # AppRole only, since that's the one host that runs Renovate:
