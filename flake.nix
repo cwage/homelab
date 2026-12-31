@@ -77,7 +77,6 @@
           ./modules/openbao-agent.nix
           ./modules/ntfy-notify.nix
           ./modules/backups.nix
-          ./modules/rhs-specials
           ./modules/nixos-staleness.nix
           ./modules/renovate.nix
           ./modules/wildcard-certificate
